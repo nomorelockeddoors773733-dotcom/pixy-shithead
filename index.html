@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>PIXY·CHAT — talk to your camera</title>
+<meta name="theme-color" content="#0b0b12">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="logo">📷</span><div><b>PIXY·CHAT</b><small>your webcam has opinions</small></div></div>
+  <div class="chips">
+    <span class="chip" id="chipCam" title="Camera">CAM off</span>
+    <span class="chip" id="chipPtz" title="Pan / tilt / zoom control">PTZ —</span>
+    <span class="chip" id="chipFace" title="Face tracking">FACE —</span>
+    <span class="chip" id="chipMic" title="Microphone">MIC off</span>
+  </div>
+  <button id="btnStart" class="big primary">⚡ Wake Pixy up</button>
+</header>
+
+<main class="layout">
+  <section class="stage">
+    <div class="viewport" id="viewport">
+      <div class="cam" id="cam">
+        <video id="video" playsinline muted autoplay></video>
+        <canvas id="overlay"></canvas>
+      </div>
+      <div class="rec"><i></i> REC · <span id="hudChar">Shithead</span>'s eye</div>
+      <div class="toast" id="toast"></div>
+      <div class="splash" id="splash">
+        <div class="emoji">📷</div>
+        <h2>Meet your camera's inner voice</h2>
+        <p>Plug in your EMEET PIXY, hit <b>Wake Pixy up</b>, and allow <b>camera</b> + <b>move the camera (pan/tilt/zoom)</b>.<br>It will talk, roast you, and physically nod, shake, zoom and look away. Nod or shake <i>at it</i> to answer.</p>
+        <p class="dim">No camera? Pixy still works — tap <b>Skip camera</b> and chat with simulated moves.</p>
+        <button id="btnSkip" class="ghost">Skip camera (chat only)</button>
+      </div>
+      <div class="subtitle" id="subtitle"></div>
+    </div>
+    <div class="bar">
+      <button id="btnMic" class="tool" title="Hands-free voice input">🎙️ <span>Listen</span></button>
+      <button id="btnMute" class="tool" title="Mute / unmute voice">🔊 <span>Voice</span></button>
+      <button id="btnStop" class="tool" title="Shut up and stop talking">🛑 <span>Stop</span></button>
+      <button id="btnFollow" class="tool on" title="Camera follows your face when idle">🎯 <span>Follow me</span></button>
+      <button id="btnPreview" class="tool on" title="Show / hide the camera preview">👁️ <span>Preview</span></button>
+      <button id="btnNod" class="tool" title="Simulate you nodding">👍 <span>Nod</span></button>
+      <button id="btnShake" class="tool" title="Simulate you shaking your head">👎 <span>Shake</span></button>
+    </div>
+    <div class="meters" id="meters"></div>
+  </section>
+
+  <aside class="side">
+    <nav class="tabs" id="tabs">
+      <button data-tab="chat" class="act">💬 Chat</button>
+      <button data-tab="cards">🎭 Cards</button>
+      <button data-tab="ptz">🕹️ PTZ</button>
+      <button data-tab="set">⚙️ Settings</button>
+    </nav>
+
+    <div class="pane act" id="tab-chat">
+      <div class="charhead" id="charHead"></div>
+      <div class="msgs" id="msgs"></div>
+      <form class="composer" id="composer">
+        <input id="txt" autocomplete="off" placeholder="Say something… (nod at the camera to send)" />
+        <button class="primary" type="submit">Send</button>
+      </form>
+      <div class="row small"><button id="btnReroll" class="ghost">🔁 Reroll</button><button id="btnClear" class="ghost">🧹 Clear chat</button></div>
+    </div>
+
+    <div class="pane" id="tab-cards">
+      <div class="row"><button id="cardNew" class="primary">＋ New</button><label class="btn ghost">⬆ Import<input id="cardImport" type="file" accept=".json,.png,application/json,image/png" hidden></label><button id="cardExport" class="ghost">⬇ Export</button></div>
+      <p class="dim small">Import SillyTavern / TavernAI cards (<code>.png</code> with embedded data, or <code>.json</code>).</p>
+      <div class="cardlist" id="cardList"></div>
+      <form class="cardform" id="cardForm">
+        <label>Name <input name="name" required></label>
+        <div class="two"><label>Emoji <input name="emoji" maxlength="4"></label><label>Color <input name="color" type="color"></label></div>
+        <label>Persona / description <textarea name="description" rows="4" required></textarea></label>
+        <label>Personality <input name="personality"></label>
+        <label>Scenario <input name="scenario"></label>
+        <label>Greeting (can use tags like [nod]) <textarea name="first_mes" rows="2"></textarea></label>
+        <label>Example dialogue <textarea name="mes_example" rows="3"></textarea></label>
+        <div class="two"><label>Voice pitch <input name="pitch" type="range" min="0.7" max="1.4" step="0.05"></label><label>Voice speed <input name="rate" type="range" min="0.85" max="1.3" step="0.05"></label></div>
+        <label>Browser voice <select name="voice" id="cardVoice"></select></label>
+        <p class="dim small">Natural voices are listed first. Auto-picks Microsoft Online (Natural) on Edge, then Google voices. Avoid espeak.</p>
+        <label>ElevenLabs voice <select name="eleven" id="cardEleven"></select></label>
+        <label>or paste a voice id <input name="elevenId" id="cardElevenId" placeholder="e.g. nPczCjzI2devNBz1zQrb" autocomplete="off"></label>
+        <div class="row"><button class="primary" type="submit">💾 Save</button><button type="button" id="cardTest" class="ghost">▶ Test voice</button><button type="button" id="cardDelete" class="danger">🗑 Delete</button></div>
+      </form>
+    </div>
+
+    <div class="pane" id="tab-ptz">
+      <div class="box"><b>Camera control</b><div id="ptzStatus" class="dim small">Not started.</div></div>
+      <div class="sliders" id="ptzSliders"></div>
+      <div class="row wrap"><button id="ptzHome" class="ghost">🏠 Home</button><button id="ptzCal" class="ghost">🧭 Auto-calibrate follow</button></div>
+      <p class="dim small">Body-language tests (these also fire from the AI's <code>[tags]</code>):</p>
+      <div class="row wrap" id="moveBtns"></div>
+      <label class="rng">Motion size <input id="setIntensity" type="range" min="0.2" max="2" step="0.05" value="1"><output></output></label>
+      <label class="rng">Motion speed <input id="setSpeed" type="range" min="0.4" max="2.5" step="0.05" value="1"><output></output></label>
+      <div class="box"><b>Face / pose</b><pre id="poseOut" class="dim small">no face</pre></div>
+      <details><summary>Raw camera capabilities</summary><pre id="capsOut" class="small"></pre></details>
+    </div>
+
+    <div class="pane" id="tab-set">
+      <label>AI model <select id="setModel"></select></label>
+      <label>Your name (for the characters) <input id="setUser" placeholder="Boss"></label>
+      <label class="rng">Talk speed <input id="setRate" type="range" min="0.8" max="1.6" step="0.05" value="1.05"><output></output></label>
+      <div class="box">
+        <b>Premium voice (ElevenLabs)</b>
+        <p class="dim small">Optional. Uses <i>your</i> API key, stored only in this browser, and sent only to api.elevenlabs.io. If it fails, the app falls back to the browser voice. Sounds most human on Edge (Windows) even without a key, thanks to Microsoft Online (Natural) voices.</p>
+        <label>API key <input id="setElevenKey" type="password" autocomplete="off" spellcheck="false" placeholder="xi-…"></label>
+        <div class="row wrap"><button type="button" id="btnElevenTest" class="ghost">🔑 Test key &amp; load voices</button><button type="button" id="btnElevenClear" class="ghost">Clear key</button></div>
+        <p class="dim small" id="elevenStatus">Premium TTS off — using the browser's built-in voices.</p>
+      </div>
+      <label class="rng">Gesture sensitivity <input id="setSens" type="range" min="0.5" max="2.5" step="0.05" value="1"><output></output></label>
+      <div class="row wrap"><button id="btnCalGest" class="ghost">🎯 Calibrate nod &amp; shake</button></div>
+      <label>Camera <select id="setCam"></select></label>
+      <label class="chk"><input type="checkbox" id="setMirror" checked> Mirror preview</label>
+      <label class="chk"><input type="checkbox" id="setCopy" checked> Camera copies my nod / shake instantly</label>
+      <label class="chk"><input type="checkbox" id="setTiltSwitch" checked> Hold a head tilt to switch characters</label>
+      <label class="chk"><input type="checkbox" id="setPresence" checked> Complain when I leave the frame</label>
+      <label class="chk"><input type="checkbox" id="setAutoSpeak" checked> Speak replies aloud</label>
+      <label>Speech language <input id="setLang" value="en-US"></label>
+      <p class="dim small">Chat is powered by <a href="https://pollinations.ai" target="_blank" rel="noopener">Pollinations</a> (free, no key). Chats &amp; cards live only in this browser (localStorage).</p>
+    </div>
+  </aside>
+</main>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
